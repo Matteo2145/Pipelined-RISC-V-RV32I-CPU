@@ -1,59 +1,138 @@
-# Pipelined-RISC-V-RV32I-CPU
-This repository contains the VHDL code used to create a Pipelined RV32I CPU.
+# Pipelined RISC-V RV32I CPU
 
+VHDL implementation of a five-stage pipelined RV32I CPU. The project is developed for Xilinx Vivado and includes a top-level testbench, instruction and data memories, forwarding and hazard-handling logic, and constraints for the Digilent Nexys 4 DDR board.
 
-## Softwares
-I used Xilinx Vivado 2022.2 as the main software during the developement of this project. In addition, Spike was employed to verify the behavior of the CPU created in Vivado (more in Verification section). 
+## Table of Contents
 
-## Pipeline Stages
-Each instruction goes into 5 stages: Instruction Fetch (IF), Instruction Decode (ID), Instruction Execute (EX), Memory Access (MEM) and Data Write Back (WB). Between stages, signals are synnchronous, allowing them allowing them to arrive at the start of the cycle on time. In order to help the reader (as well as myself while I was working on this project), signals travelling from the current stage to the next one have a suffix like:
+- [Development Tools](#development-tools)
+- [Pipeline Architecture](#pipeline-architecture)
+- [Supported Hazard Handling](#supported-hazard-handling)
+- [Project Structure](#project-structure)
+- [Simulation and Verification](#simulation-and-verification)
+- [Synthesis and Implementation](#synthesis-and-implementation)
+
+## Development Tools
+
+- **HDL:** VHDL
+- **Main development environment:** Xilinx Vivado 2022.2
+- **Target board:** Digilent Nexys 4 DDR
+- **Reference simulator:** RISC-V Spike
+
+Spike was used to generate hexadecimal instructions from RV32I assembly and to provide a reference for the behavior observed in simulation.
+
+## Pipeline Architecture
+
+The processor implements the following five pipeline stages:
+
+| Stage | Name | Main responsibility |
+| --- | --- | --- |
+| IF | Instruction Fetch | Fetches the instruction indicated by the program counter |
+| ID | Instruction Decode | Decodes instructions and generates control signals |
+| EX | Instruction Execute | Executes arithmetic, logic, and branch operations |
+| MEM | Memory Access | Performs load and store operations |
+| WB | Write Back | Writes the selected result into the register file |
+
+Pipeline registers are named according to the stages they connect. For example, signals in the IF/ID register are identified with the `_IF_ID` suffix:
+
 ```vhdl
---IF/ID 
-    signal sig_curr_pc_IF_ID, sig_next_pc_IF_ID: type_PC_12_bits;
-    signal sig_instruction_IF_ID: STD_LOGIC_VECTOR(31 downto 0);
+-- IF/ID
+signal sig_curr_pc_IF_ID, sig_next_pc_IF_ID : type_PC_12_bits;
+signal sig_instruction_IF_ID : STD_LOGIC_VECTOR(31 downto 0);
 ```
 
 ### Instruction Fetch
-As the name suggests, in this stage the Instruction is fetched from the Instruction Memory based on the current Program Counter's value. 
-Every clock cycle, a combinatorial network assigns the value of the PC for the next clock cycle. Usually the value is simply PC+4, but the PC could remain the same as the previous cycle (STALL) or completely change (BRANCH and JUMP operations).
+
+The Instruction Fetch stage reads an instruction from instruction memory using the current program counter (PC) value.
+
+For each clock cycle, the next PC value is selected combinationally:
+
+- `PC + 4` for sequential execution
+- The current PC for a pipeline stall
+- A branch or jump target for control-flow changes
 
 ### Instruction Decode
-This stage is responsible for decoding the instruction and assign the control signals that are fundamental for the next stages, such as Write Enable signals, Selection Signals used in the ALU and following stages. 
-The Immediate values are Sign Extended and RAW Hazard are detected, for example:
+
+The Instruction Decode stage decodes the fetched instruction and generates the control signals required by the following stages. It also sign-extends immediate values and detects load-use read-after-write (RAW) hazards.
+
+For example:
+
 ```riscv
-# Read after Write Hazard for Register number 14
-    lw      a4, 0(a0)
-    add     a4, a4, a5
-    
+# Read-after-write hazard for register a4
+lw  a4, 0(a0)
+add a4, a4, a5
 ```
-in this case the previous stages are stalled, allowing the value to be retrieved from the Data Memory.
+
+In this case, the hazard unit stalls the pipeline until the loaded value is available.
+
 ### Instruction Execute
-In this stage ALU operation and Comparison take place, as well as Data Forwarding, which allows the CPU to waste less cycles by forwarding, when possible, a value from EX/MEM, MEM/WB direclty as operand for an ALU/Comparison operation.
+
+The Instruction Execute stage performs ALU operations and comparisons. It also implements data forwarding so that a result from the EX/MEM or MEM/WB stage can be used directly as an operand.
+
+The forwarding unit reduces unnecessary stalls and helps the processor retain more useful cycles when an instruction depends on a recently written register.
 
 ### Memory Access
-In this Stage the instruction simply Writes (Store operation) or Reads (Load Operation) a value in the Data Memory.
+
+The Memory Access stage handles load and store instructions:
+
+- **Load:** reads a value from data memory
+- **Store:** writes a value to data memory
 
 ### Data Write Back
-In the final stage one value is selected between: Data Memory output, ALU output or PC+4
+
+The final stage selects the value that will be written to the register file:
+
 ```vhdl
-
 with select_WB_data_MEM_WB select
-rd_value_WB <= mem_out_MEM_WB    when "00", -- Load (LW, LH, LB...)
-                alu_result_MEM_WB when "01", -- Operazioni ALU / LUI / AUIPC
-                next_pc_MEM_WB    when "10", -- JAL / JALR (PC + 4)
-                (others => '0')   when others;
+    rd_value_WB <= mem_out_MEM_WB    when "00", -- Load (LW, LH, LB, ...)
+                   alu_result_MEM_WB when "01", -- ALU, LUI, AUIPC
+                   next_pc_MEM_WB    when "10", -- JAL, JALR (PC + 4)
+                   (others => '0')   when others;
 ```
-this value will be saved in the Register File at adress rd_addr_WB.
 
-## Results and Verification
-The result and behavior of each entity has been checked using ad hoc testbench, however, I decided to have in the repo only the testbench used to verify the CPU in its entirety. Two tests are present in Instruction_Memory.vhd, test1 and test3. 
-In order to check how the CPU behaves, I used the Risc-V Spike simulator for two reasons:
--it generates instructions in Hexadecimal starting from code in RV32I assembly 
--it simulates a RV32I CPU
-Thanks to the simulation, it's easier to compare the result obtained in Vivado. 
+The selected value is stored in the register addressed by `rd_addr_WB`.
 
-### Spike Simulation
+## Supported Hazard Handling
 
-### Testbench
+- **Data forwarding:** forwards recent ALU results from the EX/MEM and MEM/WB stages.
+- **Load-use detection:** stalls the pipeline when a load result is required before it becomes available.
+- **Branch handling:** flushes or updates the pipeline according to the branch decision.
+- **Reset:** initializes the fetch stage with a `NOP` instruction.
+
+## Project Structure
+
+```text
+Design Sources/       CPU entities and pipeline stages
+Simulation Sources/   Top-level VHDL testbench
+Constraints/          Nexys 4 DDR Vivado constraints
+```
+
+The main entities are:
+
+- `top_CPU.vhd`: top-level CPU integration
+- `instruction_fetch.vhd`: instruction-fetch stage
+- `instruction_decode.vhd`: instruction-decode stage
+- `instruction_execute.vhd`: execute stage
+- `memory_access.vhd`: memory-access stage
+- `write_back.vhd`: write-back stage
+- `Forwarding_Unit.vhd`: data-forwarding logic
+- `Hazard_Detection_Unit.vhd`: load-use hazard detection
+- `Instruction_Memory.vhd`: instruction-memory initialization
+
+## Simulation and Verification
+
+The project keeps a top-level testbench in `Simulation Sources/test_top_CPU.vhd`.
+
+The testbench:
+
+- generates a clock
+- applies reset
+- runs the CPU for a fixed simulation interval
+- writes register and data-memory access traces to `cpu_vivado_trace.log`
+
+Two programs are included in `Instruction_Memory.vhd`: `test1` and `test3`. `test3` is currently active, while `test1` is retained as a commented alternative.
+
+For verification, the generated trace can be compared with results produced by Spike using the same RV32I assembly program.
 
 ## Synthesis and Implementation
+
+The included constraint file targets the Nexys 4 DDR board and defines the 100 MHz system clock and the debug LEDs. Vivado synthesis and implementation can be configured for this board using `Constraints/Nexys4ddr.xdc`.
