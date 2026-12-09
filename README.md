@@ -132,7 +132,7 @@ The testbench:
 Two programs are included in `Instruction_Memory.vhd`: `test1` and `test3`. `test3` is currently active, while `test1` is retained as a commented alternative.
 
 For verification, the generated trace can be compared with results produced by Spike using the same RV32I assembly program.
-![Left: Spice simulation. Right: Testbench test_top_CPU.vhd](Images\Spice_and_Vivado_Comparison.png)
+![Left: Spice simulation. Right: Testbench test_top_CPU.vhd](/Images/Spice_and_Vivado_Comparison.png)
 ## Synthesis and Implementation
 
 The included constraint file targets the Nexys 4 DDR board and defines the 100 MHz system clock and the debug LEDs. Vivado synthesis and implementation can be configured for this board using `Constraints/Nexys4ddr.xdc`.
