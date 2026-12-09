@@ -1,0 +1,31 @@
+# Xilinx Vivado generated files
+.Xil/
+*.cache/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.runs/
+*.sim/
+*.srcs/
+*.jou
+*.log
+*.str
+
+# Simulation outputs
+xsim.dir/
+*.wdb
+*.wlf
+*.vcd
+cpu_vivado_trace.log
+
+# Generated programming and debug files
+*.bit
+*.bin
+*.mcs
+*.ltx
+
+# Editor and operating-system files
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
