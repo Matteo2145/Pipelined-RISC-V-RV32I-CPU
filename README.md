@@ -3,7 +3,7 @@ This repository contains the VHDL code used to create a Pipelined RV32I CPU.
 
 
 ## Softwares
-I used Vivado 2022.2 as the main software during the developement of this project. In addition, Spike was employed to verify the behavior of the CPU created in Vivado (more in Verification section). 
+I used Xilinx Vivado 2022.2 as the main software during the developement of this project. In addition, Spike was employed to verify the behavior of the CPU created in Vivado (more in Verification section). 
 
 ## Pipeline Stages
 Each instruction goes into 5 stages: Instruction Fetch (IF), Instruction Decode (ID), Instruction Execute (EX), Memory Access (MEM) and Data Write Back (WB). Between stages, signals are synnchronous, allowing them allowing them to arrive at the start of the cycle on time. In order to help the reader (as well as myself while I was working on this project), signals travelling from the current stage to the next one have a suffix like:
@@ -34,7 +34,7 @@ In this stage ALU operation and Comparison take place, as well as Data Forwardin
 In this Stage the instruction simply Writes (Store operation) or Reads (Load Operation) a value in the Data Memory.
 
 ### Data Write Back
-In the final stage one value is selected between: value from Data Memory, ALU output or PC+4
+In the final stage one value is selected between: Data Memory output, ALU output or PC+4
 ```vhdl
 
 with select_WB_data_MEM_WB select
@@ -46,4 +46,14 @@ rd_value_WB <= mem_out_MEM_WB    when "00", -- Load (LW, LH, LB...)
 this value will be saved in the Register File at adress rd_addr_WB.
 
 ## Results and Verification
+The result and behavior of each entity has been checked using ad hoc testbench, however, I decided to have in the repo only the testbench used to verify the CPU in its entirety. Two tests are present in Instruction_Memory.vhd, test1 and test3. 
+In order to check how the CPU behaves, I used the Risc-V Spike simulator for two reasons:
+-it generates instructions in Hexadecimal starting from code in RV32I assembly 
+-it simulates a RV32I CPU
+Thanks to the simulation, it's easier to compare the result obtained in Vivado. 
 
+### Spike Simulation
+
+### Testbench
+
+## Synthesis and Implementation
