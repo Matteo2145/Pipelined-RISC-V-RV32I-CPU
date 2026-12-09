@@ -133,6 +133,14 @@ Two programs are included in `Instruction_Memory.vhd`: `test1` and `test3`. `tes
 
 For verification, the generated trace can be compared with results produced by Spike using the same RV32I assembly program.
 ![Left: Spice simulation. Right: Testbench test_top_CPU.vhd](/Images/Spice_and_Vivado_Comparison.png)
-## Synthesis and Implementation
+## Implementation
 
 The included constraint file targets the Nexys 4 DDR board and defines the 100 MHz system clock and the debug LEDs. Vivado synthesis and implementation can be configured for this board using `Constraints/Nexys4ddr.xdc`.
+
+The Design Timing Summary after the Implementation gives us this results:
+| Setup | Hold | Pulse Width |
+| --- | --- | --- |
+| Worst Negative Slack (WNS): | Worst Hold Slack (WHS): | Worst Pulse Width Slack (WPWS):|
+| 0,585 ns | 0,058 ns  | 3,750 ns |
+
+The WNS is given by the combinatorial path starting from the output of the Data Memory and ending at the output of the ALU, this happens in case of Data Forwarding between these two stages.
