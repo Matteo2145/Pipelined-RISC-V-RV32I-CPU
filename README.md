@@ -16,6 +16,7 @@ Each instruction goes into 5 stages: Instruction Fetch (IF), Instruction Decode 
 ### Instruction Fetch
 As the name suggests, in this stage the Instruction is fetched from the Instruction Memory based on the current Program Counter's value. 
 Every clock cycle, a combinatorial network assigns the value of the PC for the next clock cycle. Usually the value is simply PC+4, but the PC could remain the same as the previous cycle (STALL) or completely change (BRANCH and JUMP operations).
+
 ### Instruction Decode
 This stage is responsible for decoding the instruction and assign the control signals that are fundamental for the next stages, such as Write Enable signals, Selection Signals used in the ALU and following stages. 
 The Immediate values are Sign Extended and RAW Hazard are detected, for example:
@@ -27,10 +28,22 @@ The Immediate values are Sign Extended and RAW Hazard are detected, for example:
 ```
 in this case the previous stages are stalled, allowing the value to be retrieved from the Data Memory.
 ### Instruction Execute
+In this stage ALU operation and Comparison take place, as well as Data Forwarding, which allows the CPU to waste less cycles by forwarding, when possible, a value from EX/MEM, MEM/WB direclty as operand for an ALU/Comparison operation.
 
 ### Memory Access
+In this Stage the instruction simply Writes (Store operation) or Reads (Load Operation) a value in the Data Memory.
 
 ### Data Write Back
+In the final stage one value is selected between: value from Data Memory, ALU output or PC+4
+```vhdl
 
+with select_WB_data_MEM_WB select
+rd_value_WB <= mem_out_MEM_WB    when "00", -- Load (LW, LH, LB...)
+                alu_result_MEM_WB when "01", -- Operazioni ALU / LUI / AUIPC
+                next_pc_MEM_WB    when "10", -- JAL / JALR (PC + 4)
+                (others => '0')   when others;
+```
+this value will be saved in the Register File at adress rd_addr_WB.
 
 ## Results and Verification
+
